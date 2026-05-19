@@ -1,0 +1,50 @@
+# config/default.yaml
+
+data:
+  raw_path: "data/raw/GJHX-Beijingnan-Shanghai-05012023-083948-1_(0-1319).txt"
+  processed_path: "data/processed/aligned_data.csv"
+  seq_len: 256
+  shift_points: 0           # 是否进行物理延时补偿 (0代表交由模型自动学习)
+  
+  # 默认数据集切分比例
+  train_ratio: 0.80
+  val_ratio: 0.10
+  test_ratio: 0.10
+
+model:
+  name: "SSTE_VTI"          # 指定使用 Spatial-Spectral Transformer Encoder
+  in_channels: 4            # 左高低, 右高低, 水平, 三角坑
+  out_channels: 1           # 车体垂向加速度
+  d_model: 128              # Transformer 隐层维度
+  n_heads: 8                # 注意力头数
+  num_layers: 4             # 编码器层数
+  dim_feedforward: 512      # FFN 中间维度
+  dropout: 0.1
+  
+  # SSTE 特有物理感知超参数
+  topk: 10                  # 输出最敏感的 top-k 个波长用于辅助 MBD 校准
+  max_len: 1000             # 位置编码最大长度
+  max_gain_deviation: 0.6   # 允许频域增益在 [0.4, 1.6] 之间浮动
+  learn_phase: True         # 是否学习滞后相位 (Phase Shift)
+  max_phase_rad: 0.785      # 最大允许相位偏移 (rad)，默认 pi/4
+  spectral_temperature: 0.5 # 较低的温度让敏感波长的 softmax 识别更尖锐突出
+
+training:
+  batch_size: 512         
+  learning_rate: 0.001
+  weight_decay: 1e-4
+  epochs: 80
+  patience: 15
+  device: "cuda"
+  vis_interval: 10        
+
+  # TimeFrequencyRegressionLoss 的多目标损失函数权重分配
+  loss_weights:
+    time_weight: 1.0         # 保证基础时序拟合精度
+    freq_weight: 0.2         # 强化频域 PSD 特征和主频峰值一致性
+    diff_weight: 0.1         # 减少过度平滑，保留动态响应的细小毛刺
+    peak_weight: 0.2         # 针对极大病害震荡工况削峰的惩罚
+    spectral_reg_weight: 0.001 # 保证频域物理增益解释的平滑性和稳定性
+
+evaluation:
+  max_plot_windows: 200      # 限制地毯式绘图的最大切片数量 (设为 null 则全部绘制)

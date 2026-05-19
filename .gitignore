@@ -1,0 +1,27 @@
+# Python caches and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local editor/tool state
+.vscode/
+.agents/
+.codex/
+
+# Data, generated outputs, and trained weights
+data/
+outputs/
+*.pth
+*.pt
+*.ckpt
+*.npz
+
+# Notebook/runtime artifacts
+.ipynb_checkpoints/
+
+# Temporary files
+=
+*.tmp
+*.log
